@@ -16,10 +16,17 @@ a{color:var(--blue);margin-right:12px}.box b{display:block}
 </style></head><body><main>
 <h1>Unsere Woche in Marrakesch</h1>
 <div class="row"><label>Name 1 <input id="n0" size="8"></label><label>Name 2 <input id="n1" size="8"></label></div>
+<div class="box"><b>Hinkommen vom Hotel (Palmeraie)</b>
+Zur Medina ca. 8–10 km, etwa 20–30 Minuten. Laut Reiseveranstalter gibt es einen kostenlosen Shuttle; Zeiten an der Rezeption erfragen.<br>
+Uber und Taxi: ca. 40–100 MAD pro Fahrt und Auto. Taxipreis vorher vereinbaren.<br>
+Flughafen–Hotel: ca. 120–250 MAD.</div>
 <h2>Tagesplan</h2>
 <div class="days" id="days"></div>
 <div id="plan"></div>
 <p class="row"><button class="p" id="share">Plan-Link kopieren</button><span id="msg" role="status"></span></p>
+<h2>Gesamtkosten für 2 Personen</h2>
+<div class="box"><label><input type="checkbox" id="sh"> Wir nehmen in die Stadt den kostenlosen Shuttle</label><p id="sum" role="status"></p>
+Alle Preise sind ungefähre Preise (Stand Dez. 2026), teils grob geschätzt. 11 MAD ≈ 1 €. Ohne Flug, Hotel, Einkäufe, Trinkgeld und eigene Ideen.</div>
 <h2>Ideen zum Aussuchen</h2>
 <p>Mit ♥ markiert jeder seine Favoriten. Dann Tag (oben) und Zeit wählen.</p>
 <div class="row"><select id="filter" aria-label="Kategorie"></select></div>
@@ -36,6 +43,12 @@ const A={
 "Erlebnisse":["Heißluftballon-Fahrt","Quad in der Palmeraie","Kamelritt","Kochkurs","Golf","Dinnershow Comptoir Darna"],
 "Entspannen":["Hammam & Massage","Pooltag im Hotel"]};
 const U={"Jardin Majorelle":"https://www.tickets.jardinmajorelle.com","Ourika-Tal":"https://headout.com/ourika-valley-day-trips-c-5897"};
+const P={"Jemaa el-Fna":[0,9],"Souks von Marrakesch":[0,9],"Bahia-Palast":[100,10],"El-Badi-Palast":[100,10],"Saadier-Gräber":[100,11],"Medersa Ben Youssef":[50,9],"Koutoubia-Moschee (von außen)":[0,9],"Mellah, jüdisches Viertel":[0,10],"Dar el Bacha Museum":[70,9],"Maison de la Photographie":[60,9],"Gueliz bummeln":[0,9],"Kutschfahrt":[100,9],"Dachterrassen-Essen":[200,9],"Jardin Majorelle":[170,8],"Yves-Saint-Laurent-Museum":[140,8],"Le Jardin Secret":[100,9],"Menara-Gärten":[0,12],"Anima-Garten":[150,40],"Ourika-Tal":[400,60],"Essaouira":[450,185],"Agafay-Wüste":[450,45],"Ouzoud-Wasserfälle":[400,160],"Imlil & Atlas":[400,75],"Aït Ben Haddou":[500,190],"Heißluftballon-Fahrt":[1800,30],"Quad in der Palmeraie":[400,5],"Kamelritt":[250,5],"Kochkurs":[500,9],"Golf":[900,8],"Dinnershow Comptoir Darna":[600,9],"Hammam & Massage":[500,0],"Pooltag im Hotel":[0,0]};
+const inc=["Ourika-Tal","Essaouira","Agafay-Wüste","Ouzoud-Wasserfälle","Imlil & Atlas","Aït Ben Haddou","Heißluftballon-Fahrt","Anima-Garten"];
+const eur=m=>"ca. "+m+" MAD (≈ "+Math.round(m/11)+" €)";
+const info=n=>!P[n]?"Preis unbekannt":(P[n][0]?eur(P[n][0])+" pro Person":"Eintritt frei")+(P[n][1]?", ca. "+P[n][1]+" km":", im Hotel")+(inc.includes(n)?", Transfer meist inklusive":"");
+function total(){let tick=0,ride=0;D.forEach((d,i)=>{let city=false;T.forEach((t,j)=>(S.p[i+"-"+j]||[]).forEach(n=>{if(!P[n])return;tick+=2*P[n][0];if(P[n][1]&&!inc.includes(n))city=true}));if(city&&!S.sh)ride+=160});
+$("sum").textContent="Aktivitäten: "+eur(tick)+". Fahrten (Uber/Taxi, ca. 160 MAD je Stadttag): "+eur(ride)+". Zusammen: "+eur(tick+ride)+"."}
 let S={n:["Ich","Du"],v:{},p:{},o:[]},day=0;
 const $=i=>document.getElementById(i);
 const enc=()=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));
@@ -49,20 +62,22 @@ const q=encodeURIComponent;
 function draw(){
  $("days").replaceChildren(...D.map((d,i)=>btn(d,()=>day=i,i==day?"p":"")));
  $("plan").replaceChildren(...T.map((t,j)=>{const b=el("div","","box");b.append(el("b",t));const l=S.p[day+"-"+j]||[];
-  l.forEach((n,k)=>{const r=el("div","","row");r.append(el("span",n),btn("Entfernen",()=>l.splice(k,1)));b.append(r)});
+  l.forEach((n,k)=>{const r=el("div","","row");r.append(el("span",n+": "+info(n)),btn("Entfernen",()=>l.splice(k,1)));b.append(r)});
   if(!l.length)b.append(el("span","Noch frei"));return b}));
  const f=$("filter").value;
  const all=Object.entries({...A,"Eigene":S.o}).flatMap(([c,l])=>l.map(n=>[c,n])).filter(x=>f=="Alle"||(f=="Favoriten"?(S.v[x[1]]||[]).some(Boolean):x[0]==f));
- $("list").replaceChildren(...all.map(([c,n])=>{const b=el("div","","box");b.append(el("b",n));
+ $("list").replaceChildren(...all.map(([c,n])=>{const b=el("div","","box");b.append(el("b",n),el("span",info(n)));
   const s=q(n+" Marrakech"),l=el("p");
   l.append(link("Infos",U[n]||"https://www.google.com/search?q="+s),link("Fotos","https://www.google.com/search?tbm=isch&q="+s),link("Karte","https://www.google.com/maps/search/?api=1&query="+s));
   const r=el("div","","row");const v=S.v[n]||[0,0];
   v.forEach((on,i)=>r.append(btn((on?"♥ ":"♡ ")+S.n[i],()=>{v[i]=on?0:1;S.v[n]=v},on?"p":"")));
   T.forEach((t,j)=>r.append(btn("+ "+t,()=>{const k=day+"-"+j;S.p[k]=S.p[k]||[];if(!S.p[k].includes(n))S.p[k].push(n)})));
   b.append(l,r);return b}));
+ total();
 }
 ["Alle","Favoriten",...Object.keys(A),"Eigene"].forEach(x=>$("filter").add(new Option(x)));
 $("filter").onchange=draw;
+$("sh").checked=!!S.sh;$("sh").onchange=e=>{S.sh=e.target.checked;save();draw()};
 [0,1].forEach(i=>{$("n"+i).value=S.n[i];$("n"+i).onchange=e=>{S.n[i]=e.target.value;save();draw()}});
 $("add").onclick=()=>{const v=$("own").value.trim();if(v){S.o.push(v);$("own").value="";save();draw()}};
 $("share").onclick=async()=>{const u=location.href.split("#")[0]+"#"+enc();try{await navigator.clipboard.writeText(u);$("msg").textContent="Kopiert. Schick ihn per WhatsApp."}catch(e){location.hash=enc();$("msg").textContent="Kopiere die Adresse aus der Adresszeile."}};
