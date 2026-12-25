@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unsere Woche in Marrakesch</title>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#17242d;--line:#cbd8e0;--blue:#2740b8;--on:#fff;--sun:#e7b416;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101a2b;--card:#19263b;--ink:#eaf0f8;--line:#33456a;--blue:#93a8ff;--on:#101a2b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{font:700 2rem/1.1 Georgia,serif;border-bottom:6px solid var(--sun);padding-bottom:10px}
+h2{font:700 1.3rem Georgia,serif;margin-top:28px}
+button,select,input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button.p{background:var(--blue);color:var(--on);border-color:var(--blue)}
+.days{display:flex;gap:6px;overflow-x:auto}.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+a{color:var(--blue);margin-right:12px}.box b{display:block}
+</style></head><body><main>
+<h1>Unsere Woche in Marrakesch</h1>
+<div class="row"><label>Name 1 <input id="n0" size="8"></label><label>Name 2 <input id="n1" size="8"></label></div>
+<h2>Tagesplan</h2>
+<div class="days" id="days"></div>
+<div id="plan"></div>
+<p class="row"><button class="p" id="share">Plan-Link kopieren</button><span id="msg" role="status"></span></p>
+<h2>Ideen zum Aussuchen</h2>
+<p>Mit ♥ markiert jeder seine Favoriten. Dann Tag (oben) und Zeit wählen.</p>
+<div class="row"><select id="filter" aria-label="Kategorie"></select></div>
+<div id="list"></div>
+<h2>Eigene Idee</h2>
+<div class="row"><input id="own" placeholder="z. B. Pooltag" aria-label="Eigene Idee"><button id="add">Hinzufügen</button></div>
+</main>
+<script>
+const D=["Mo","Di","Mi","Do","Fr","Sa","So","Mo (Abreise)"],T=["Morgens","Mittags","Abends"];
+const A={
+"Stadt":["Jemaa el-Fna","Souks von Marrakesch","Bahia-Palast","El-Badi-Palast","Saadier-Gräber","Medersa Ben Youssef","Koutoubia-Moschee (von außen)","Mellah, jüdisches Viertel","Dar el Bacha Museum","Maison de la Photographie","Gueliz bummeln","Kutschfahrt","Dachterrassen-Essen"],
+"Gärten":["Jardin Majorelle","Yves-Saint-Laurent-Museum","Le Jardin Secret","Menara-Gärten","Anima-Garten"],
+"Ausflüge":["Ourika-Tal","Essaouira","Agafay-Wüste","Ouzoud-Wasserfälle","Imlil & Atlas","Aït Ben Haddou"],
+"Erlebnisse":["Heißluftballon-Fahrt","Quad in der Palmeraie","Kamelritt","Kochkurs","Golf","Dinnershow Comptoir Darna"],
+"Entspannen":["Hammam & Massage","Pooltag im Hotel"]};
+const U={"Jardin Majorelle":"https://www.tickets.jardinmajorelle.com","Ourika-Tal":"https://headout.com/ourika-valley-day-trips-c-5897"};
+let S={n:["Ich","Du"],v:{},p:{},o:[]},day=0;
+const $=i=>document.getElementById(i);
+const enc=()=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))));
+try{S=location.hash.length>1?dec(location.hash.slice(1)):JSON.parse(localStorage.getItem("mk"))||S}catch(e){}
+const save=()=>{try{localStorage.setItem("mk",JSON.stringify(S))}catch(e){}};
+const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const btn=(x,f,c)=>{const b=el("button",x,c);b.onclick=()=>{f();save();draw()};return b};
+const link=(x,u)=>{const a=el("a",x);a.href=u;a.target="_blank";a.rel="noopener";return a};
+const q=encodeURIComponent;
+function draw(){
+ $("days").replaceChildren(...D.map((d,i)=>btn(d,()=>day=i,i==day?"p":"")));
+ $("plan").replaceChildren(...T.map((t,j)=>{const b=el("div","","box");b.append(el("b",t));const l=S.p[day+"-"+j]||[];
+  l.forEach((n,k)=>{const r=el("div","","row");r.append(el("span",n),btn("Entfernen",()=>l.splice(k,1)));b.append(r)});
+  if(!l.length)b.append(el("span","Noch frei"));return b}));
+ const f=$("filter").value;
+ const all=Object.entries({...A,"Eigene":S.o}).flatMap(([c,l])=>l.map(n=>[c,n])).filter(x=>f=="Alle"||(f=="Favoriten"?(S.v[x[1]]||[]).some(Boolean):x[0]==f));
+ $("list").replaceChildren(...all.map(([c,n])=>{const b=el("div","","box");b.append(el("b",n));
+  const s=q(n+" Marrakech"),l=el("p");
+  l.append(link("Infos",U[n]||"https://www.google.com/search?q="+s),link("Fotos","https://www.google.com/search?tbm=isch&q="+s),link("Karte","https://www.google.com/maps/search/?api=1&query="+s));
+  const r=el("div","","row");const v=S.v[n]||[0,0];
+  v.forEach((on,i)=>r.append(btn((on?"♥ ":"♡ ")+S.n[i],()=>{v[i]=on?0:1;S.v[n]=v},on?"p":"")));
+  T.forEach((t,j)=>r.append(btn("+ "+t,()=>{const k=day+"-"+j;S.p[k]=S.p[k]||[];if(!S.p[k].includes(n))S.p[k].push(n)})));
+  b.append(l,r);return b}));
+}
+["Alle","Favoriten",...Object.keys(A),"Eigene"].forEach(x=>$("filter").add(new Option(x)));
+$("filter").onchange=draw;
+[0,1].forEach(i=>{$("n"+i).value=S.n[i];$("n"+i).onchange=e=>{S.n[i]=e.target.value;save();draw()}});
+$("add").onclick=()=>{const v=$("own").value.trim();if(v){S.o.push(v);$("own").value="";save();draw()}};
+$("share").onclick=async()=>{const u=location.href.split("#")[0]+"#"+enc();try{await navigator.clipboard.writeText(u);$("msg").textContent="Kopiert. Schick ihn per WhatsApp."}catch(e){location.hash=enc();$("msg").textContent="Kopiere die Adresse aus der Adresszeile."}};
+draw();
+</script></body></html>
